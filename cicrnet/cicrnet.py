@@ -3,7 +3,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torchvision import models
 from rsacl import RSACL
-from afdm import  AFDM
+from fdfm import  FDFM
 from ctpa import CTPA 
 
 
