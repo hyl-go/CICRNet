@@ -2,10 +2,10 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-class CTPA(nn.Module):
+class CTPI(nn.Module):
    
     def __init__(self, in_channels, num_prototypes=8, reduction=8):
-        super(CTPA, self).__init__()
+        super(CTPI, self).__init__()
         self.in_channels = in_channels
         self.num_prototypes = num_prototypes
 
