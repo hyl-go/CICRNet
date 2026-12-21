@@ -4,7 +4,7 @@ import torch.nn.functional as F
 from torchvision import models
 from rsacl import RSACL
 from fdfm import  FDFM
-from ctpa import CTPA 
+from ctpi import CTPI
 
 
 def initialize_weights(*models):
@@ -139,7 +139,7 @@ class ResBlock(nn.Module):
 
 class MYMODEL(nn.Module):
     def __init__(self, in_channels=3, num_classes=7,
-                 use_cecau=True, use_dcsfm=True,
+                 use_ctpi=True, use_fdfm=True,
                  D_feat=128, D_proj=64,
                  K1=50, K2=20, N_mem=200,
                  tau_sim=0.07, pseudo_tau=0.9,
@@ -148,8 +148,8 @@ class MYMODEL(nn.Module):
                  warmup_epochs=5):
         super(MYMODEL, self).__init__()
 
-        self.use_cecau = use_cecau
-        self.use_dcsfm = use_dcsfm
+        self.use_ctpi = use_ctpi
+        self.use_fdfm = use_fdfm
 
         self.FCN = FCN(in_channels, pretrained=True)
         self.num_classes = num_classes
@@ -167,12 +167,12 @@ class MYMODEL(nn.Module):
         )
 
         # ====== 根据开关条件实例化模块 ======
-        if self.use_dcsfm:
-            self.cafm = AFDM(in_channels=D_feat)
+        if self.use_fdfm:
+            self.cafm = FDFM(in_channels=D_feat)
 
-        if self.use_cecau:
-            self.carm1 = CTPA(in_channels=D_feat, num_prototypes=num_prototypes)
-            self.carm2 = CTPA(in_channels=D_feat, num_prototypes=num_prototypes)
+        if self.use_ctpi:
+            self.carm1 = CTPI(in_channels=D_feat, num_prototypes=num_prototypes)
+            self.carm2 = CTPI(in_channels=D_feat, num_prototypes=num_prototypes)
 
         self.rsacl = RSACL(
             in_channels=D_feat, num_classes=num_classes, proj_dim=D_proj,
@@ -183,9 +183,9 @@ class MYMODEL(nn.Module):
         # ====== 动态权重初始化 ======
         init_modules = [self.classifier1, self.classifier2, self.resCD, self.classifierCD,
                         self.Dec1, self.Dec2, self.DecCD, self.rsacl.proj_head.net]
-        if self.use_dcsfm:
+        if self.use_fdfm:
             init_modules.append(self.cafm)
-        if self.use_cecau:
+        if self.use_ctpi:
             init_modules.extend([self.carm1, self.carm2])
 
         initialize_weights(*init_modules)
@@ -213,7 +213,7 @@ class MYMODEL(nn.Module):
         f2 = self.Dec2(f2, x2_low)
 
 
-        if self.use_dcsfm:
+        if self.use_fdfm:
             cd = self.cafm(f1, f2)
         else:
             # 退化为最基础的绝对特征差
@@ -224,7 +224,7 @@ class MYMODEL(nn.Module):
 
         change = self.classifierCD(cd_feat)
 
-        if self.use_cecau:
+        if self.use_ctpi:
             f2_refined = self.carm2(f_pre=f2, f_post=f1, f_cd=cd_feat)
             f1_refined = self.carm1(f_pre=f1, f_post=f2, f_cd=cd_feat)
         else:
