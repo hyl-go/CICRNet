@@ -7,7 +7,7 @@ class FDFM(nn.Module):
 
 
     def __init__(self, in_channels, ratio=16, freq_base_size=(64, 33)):
-        super(AFDM, self).__init__()
+        super(FDFM, self).__init__()
         C = in_channels
 
         # 使用 rfft2 时，W 维度的频谱尺寸为 W // 2 + 1
